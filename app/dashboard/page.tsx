@@ -45,66 +45,83 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const app = process.env.NEXT_PUBLIC_APP_URL;
   const link = `${app}/widget/${b.slug}`;
   const snippet = `<iframe src="${link}" style="width:400px;height:640px;border:0" title="${b.name} assistant"></iframe>`;
-  const th = "p-2 text-left font-medium";
+  const th = "py-2 pr-4 text-left text-sm font-medium text-muted";
+  const td = "py-3 pr-4";
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 p-6">
+    <main className="mx-auto max-w-5xl space-y-8 p-6">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{b.name}</h1>
-        <form action={signOut}><button className="text-sm underline">Sign out</button></form>
+        <div>
+          <p className="text-sm text-muted">ClientPilot</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{b.name}</h1>
+        </div>
+        <form action={signOut}><button className="text-sm text-muted hover:text-ink">Sign out</button></form>
       </header>
-      <nav className="flex gap-4 border-b">
+      <nav className="flex gap-6">
         {TABS.map((t) => (
-          <Link key={t} href={`?tab=${t}`} className={`pb-2 capitalize ${tab === t ? "border-b-2 border-black font-medium" : "text-gray-500"}`}>
+          <Link key={t} href={`?tab=${t}`} aria-current={tab === t ? "page" : undefined}
+            className={`border-b-2 pb-1 capitalize transition-colors ${tab === t ? "border-signal font-medium" : "border-transparent text-muted hover:text-ink"}`}>
             {t === "leads" ? "Leads & bookings" : t}
           </Link>
         ))}
       </nav>
 
-      {tab === "business" && <BusinessForm b={{ ...b, weekly_hours: hours }} />}
-      {tab === "knowledge" && <KnowledgePanel businessId={b.id} sources={sources} />}
-      {tab === "leads" && (
-        <div className="space-y-8">
-          <section>
-            <h2 className="mb-2 font-medium">Leads</h2>
-            <table className="w-full text-sm">
-              <thead><tr className="border-b"><th className={th}>Name</th><th className={th}>Email</th><th className={th}>Phone</th><th className={th}>Intent</th><th className={th}>Budget</th><th className={th}>Timeline</th><th className={th}>Status</th></tr></thead>
-              <tbody>
-                {(leads ?? []).map((l) => (
-                  <tr key={l.id} className="border-b">
-                    <td className="p-2">{l.name}</td><td className="p-2">{l.email}</td><td className="p-2">{l.phone}</td>
-                    <td className="p-2">{l.intent}</td><td className="p-2">{l.budget}</td><td className="p-2">{l.timeline}</td>
-                    <td className="p-2"><span className={`rounded px-2 py-0.5 ${l.qualified ? "bg-green-100 text-green-800" : "bg-gray-100"}`}>{l.qualified ? "Qualified" : "New"}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!leads?.length && <p className="p-2 text-sm text-gray-500">No leads yet.</p>}
-          </section>
-          <section>
-            <h2 className="mb-2 font-medium">Bookings</h2>
-            <table className="w-full text-sm">
-              <thead><tr className="border-b"><th className={th}>Starts</th><th className={th}>Ends</th><th className={th}>Status</th><th className={th}>Payment</th></tr></thead>
-              <tbody>
-                {(bookings ?? []).map((k) => (
-                  <tr key={k.id} className="border-b">
-                    <td className="p-2">{fmt(k.starts_at, b.timezone)}</td><td className="p-2">{fmt(k.ends_at, b.timezone)}</td>
-                    <td className="p-2">{k.status}</td><td className="p-2">{k.payment_status}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!bookings?.length && <p className="p-2 text-sm text-gray-500">No bookings yet.</p>}
-          </section>
+      <div className="stack">
+        <div key={tab} className="enter sheet p-8">
+          {tab === "business" && <BusinessForm b={{ ...b, weekly_hours: hours }} />}
+          {tab === "knowledge" && <KnowledgePanel businessId={b.id} sources={sources} />}
+          {tab === "leads" && (
+            <div className="space-y-10">
+              <section>
+                <h2 className="mb-2 text-lg font-medium">Leads</h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead><tr className="border-b border-line"><th className={th}>Name</th><th className={th}>Email</th><th className={th}>Phone</th><th className={th}>Intent</th><th className={th}>Budget</th><th className={th}>Timeline</th><th className={th}>Status</th></tr></thead>
+                    <tbody className="divide-y divide-line">
+                      {(leads ?? []).map((l) => (
+                        <tr key={l.id}>
+                          <td className={td}>{l.name}</td><td className={td}>{l.email}</td><td className={td}>{l.phone}</td>
+                          <td className={td}>{l.intent}</td><td className={td}>{l.budget}</td><td className={td}>{l.timeline}</td>
+                          <td className={td}>
+                            <span className="inline-flex items-center gap-2">
+                              <span className={`size-2 rounded-full ${l.qualified ? "bg-signal" : "bg-line"}`} />{l.qualified ? "Qualified" : "New"}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {!leads?.length && <p className="py-3 text-sm text-muted">No leads yet. They appear here once visitors chat with your widget.</p>}
+              </section>
+              <section>
+                <h2 className="mb-2 text-lg font-medium">Bookings</h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead><tr className="border-b border-line"><th className={th}>Starts</th><th className={th}>Ends</th><th className={th}>Status</th><th className={th}>Payment</th></tr></thead>
+                    <tbody className="divide-y divide-line">
+                      {(bookings ?? []).map((k) => (
+                        <tr key={k.id}>
+                          <td className={td}>{fmt(k.starts_at, b.timezone)}</td><td className={td}>{fmt(k.ends_at, b.timezone)}</td>
+                          <td className={td}>{k.status}</td><td className={td}>{k.payment_status}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {!bookings?.length && <p className="py-3 text-sm text-muted">No bookings yet.</p>}
+              </section>
+            </div>
+          )}
+          {tab === "embed" && (
+            <section className="space-y-4">
+              <p>Live widget: <a className="text-signal underline" href={link} target="_blank" rel="noreferrer">{link}</a></p>
+              <pre className="overflow-x-auto rounded-xl bg-ink p-4 text-sm text-paper">{snippet}</pre>
+              <CopyButton text={snippet} />
+            </section>
+          )}
         </div>
-      )}
-      {tab === "embed" && (
-        <section className="space-y-4">
-          <p>Live widget: <a className="underline" href={link} target="_blank">{link}</a></p>
-          <pre className="overflow-x-auto rounded bg-gray-100 p-3 text-sm">{snippet}</pre>
-          <CopyButton text={snippet} />
-        </section>
-      )}
+      </div>
     </main>
   );
 }

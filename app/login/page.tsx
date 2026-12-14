@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Gyro from "@/components/Gyro";
 import { createClient } from "@/lib/supabase/client";
 
 export default function Login() {
@@ -22,17 +23,18 @@ export default function Login() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">{mode === "in" ? "Sign in" : "Create account"}</h1>
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <input name="email" type="email" required placeholder="Email" className="rounded border p-2" />
-        <input name="password" type="password" required minLength={6} placeholder="Password" className="rounded border p-2" />
-        <button className="rounded bg-black p-2 text-white">{mode === "in" ? "Sign in" : "Sign up"}</button>
+    <main className="mx-auto grid min-h-screen max-w-5xl items-center gap-10 p-6 md:grid-cols-2">
+      <form onSubmit={submit} className="sheet flex flex-col gap-4 p-8">
+        <h1 className="text-2xl font-semibold tracking-tight">{mode === "in" ? "Sign in" : "Create your account"}</h1>
+        <input name="email" type="email" required placeholder="Email" aria-label="Email" className="field" />
+        <input name="password" type="password" required minLength={6} placeholder="Password" aria-label="Password" className="field" />
+        <button className="btn mt-1">{mode === "in" ? "Sign in" : "Sign up"}</button>
+        {msg && <p role="alert" className="text-sm text-danger">{msg}</p>}
+        <button type="button" onClick={() => setMode(mode === "in" ? "up" : "in")} className="self-start text-sm text-muted hover:text-ink">
+          {mode === "in" ? "No account yet? Sign up" : "Already have an account? Sign in"}
+        </button>
       </form>
-      {msg && <p className="text-sm text-red-600">{msg}</p>}
-      <button onClick={() => setMode(mode === "in" ? "up" : "in")} className="text-sm underline">
-        {mode === "in" ? "Need an account? Sign up" : "Have an account? Sign in"}
-      </button>
+      <div className="hidden justify-center md:flex"><Gyro size="min(34vw, 340px)" /></div>
     </main>
   );
 }
