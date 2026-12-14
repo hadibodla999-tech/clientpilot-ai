@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const db = createAdminClient();
   const [{ data: b }, { data: lead }] = await Promise.all([
     db.from("businesses")
-      .select("name, weekly_hours, slot_duration_mins, timezone, deposit_cents").eq("id", businessId).maybeSingle(),
+      .select("name, slug, weekly_hours, slot_duration_mins, timezone, deposit_cents").eq("id", businessId).maybeSingle(),
     db.from("leads").select("id").eq("id", leadId).eq("business_id", businessId).maybeSingle(),
   ]);
   if (!b || !lead) return Response.json({ error: "Not found" }, { status: 404 });
@@ -57,8 +57,8 @@ export async function POST(req: Request) {
       price_data: { currency: "usd", unit_amount: b.deposit_cents, product_data: { name: `Deposit: ${b.name}` } },
     }],
     metadata: { bookingId: booking.id },
-    success_url: `${app}/?paid=1`,
-    cancel_url: `${app}/?paid=0`,
+    success_url: `${app}/widget/${b.slug}?paid=1`,
+    cancel_url: `${app}/widget/${b.slug}?paid=0`,
   });
   const { data: updated } = await db
     .from("bookings").update({ stripe_session_id: session.id }).eq("id", booking.id).select().single();
