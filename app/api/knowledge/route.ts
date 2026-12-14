@@ -1,5 +1,5 @@
 import { embedText768 } from "@/lib/ai/gemini";
-import { KnowledgeSchema } from "@/lib/schemas/api";
+import { DeleteKnowledgeSchema, KnowledgeSchema } from "@/lib/schemas/api";
 import { createClient } from "@/lib/supabase/server";
 
 const SIZE = 800;
@@ -41,4 +41,20 @@ export async function POST(req: Request) {
   const { error } = await supabase.from("knowledge_chunks").insert(rows);
   if (error) return Response.json({ error: "Insert failed" }, { status: 500 });
   return Response.json({ chunks: rows.length });
+}
+
+export async function DELETE(req: Request) {
+  const parsed = DeleteKnowledgeSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400 });
+  const { businessId, sourceTitle } = parsed.data;
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  // RLS limits the delete to the user's own businesses.
+  const { error } = await supabase
+    .from("knowledge_chunks").delete().eq("business_id", businessId).eq("source_title", sourceTitle);
+  if (error) return Response.json({ error: "Delete failed" }, { status: 500 });
+  return Response.json({ ok: true });
 }
