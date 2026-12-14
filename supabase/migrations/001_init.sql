@@ -49,8 +49,8 @@ create table bookings (
   stripe_session_id text,
   created_at timestamptz not null default now()
 );
--- Blocks double-booking. shortcut: a cancelled booking still holds its slot, add a partial index when cancel is built.
-create unique index bookings_business_id_starts_at_key on bookings (business_id, starts_at);
+-- Blocks double-booking; partial so a cancelled booking frees its slot.
+create unique index bookings_business_id_starts_at_key on bookings (business_id, starts_at) where status = 'confirmed';
 
 alter table businesses enable row level security;
 alter table knowledge_chunks enable row level security;
