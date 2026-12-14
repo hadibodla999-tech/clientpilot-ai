@@ -11,4 +11,4 @@ jobs:
           APP_URL: ${{ vars.APP_URL }}
         run: |
           if [ -z "$APP_URL" ]; then echo "APP_URL not set, skipping"; exit 0; fi
-          curl -fsS "$APP_URL/api/health"
+          curl -fsS --max-time 15 "$APP_URL/api/health"
