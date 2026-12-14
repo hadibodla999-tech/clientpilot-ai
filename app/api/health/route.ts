@@ -6,8 +6,8 @@ export async function GET() {
   let supabase: "ok" | "error" | "unreachable" | "unconfigured" = "unconfigured";
 
   if (url) {
-    // The REST root answers when the project is awake; keeps the free tier from pausing.
-    supabase = await fetch(`${url}/rest/v1/`, {
+    // Auth health answers with the anon key when the project is awake; the REST root rejects it.
+    supabase = await fetch(`${url}/auth/v1/health`, {
       headers: { apikey: key },
       signal: AbortSignal.timeout(5000),
     })
