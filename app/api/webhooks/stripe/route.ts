@@ -1,4 +1,4 @@
-import { stripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(req: Request) {
@@ -8,7 +8,7 @@ export async function POST(req: Request) {
 
   let event;
   try {
-    event = stripe.webhooks.constructEvent(await req.text(), sig, secret);
+    event = getStripe().webhooks.constructEvent(await req.text(), sig, secret);
   } catch {
     return Response.json({ error: "Invalid signature" }, { status: 400 });
   }

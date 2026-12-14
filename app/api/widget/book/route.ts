@@ -3,7 +3,7 @@ import { WeeklyHoursSchema } from "@/lib/schemas/api";
 import { SlotRequestSchema } from "@/lib/schemas/lead";
 import { freeSlots } from "@/lib/slots";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { stripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
 
 export async function POST(req: Request) {
   if (limited(req, 10)) return Response.json({ error: "Too many requests" }, { status: 429 });
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
   if (b.deposit_cents <= 0) return Response.json({ booking, checkoutUrl: null });
 
   const app = process.env.NEXT_PUBLIC_APP_URL;
-  const session = await stripe.checkout.sessions.create({
+  const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     line_items: [{
       quantity: 1,
