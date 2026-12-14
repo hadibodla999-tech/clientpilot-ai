@@ -36,20 +36,20 @@ export default function KnowledgePanel({
 
   return (
     <div className="space-y-6">
-      <form onSubmit={add} className="flex flex-col gap-3">
-        <input name="title" required maxLength={200} placeholder="Source title (e.g. Pricing FAQ)" className="rounded border p-2" />
-        <textarea name="content" required rows={8} maxLength={100000} placeholder="Paste FAQ, pricing, policies…" className="rounded border p-2" />
-        <button disabled={busy} className="self-start rounded bg-black px-4 py-2 text-white disabled:opacity-50">
-          {busy ? "Working…" : "Add to knowledge base"}
+      <form onSubmit={add} className="flex flex-col gap-4">
+        <input name="title" required maxLength={200} placeholder="Source title (e.g. Pricing FAQ)" aria-label="Source title" className="field" />
+        <textarea name="content" required rows={8} maxLength={100000} placeholder="Paste FAQ, pricing, policies…" aria-label="Content" className="field" />
+        <button disabled={busy} className="btn self-start">
+          {busy ? "Adding…" : "Add to knowledge base"}
         </button>
-        {msg && <p className="text-sm text-red-600">{msg}</p>}
+        {msg && <p role="alert" className="text-sm text-danger">{msg}</p>}
       </form>
-      <ul className="divide-y rounded border">
-        {sources.length === 0 && <li className="p-3 text-sm text-gray-500">No sources yet.</li>}
+      <ul className="divide-y divide-line border-t border-line">
+        {sources.length === 0 && <li className="py-3 text-sm text-muted">No sources yet. Paste your first document above.</li>}
         {sources.map((s) => (
-          <li key={s.title} className="flex items-center justify-between p-3">
-            <span>{s.title} <span className="text-sm text-gray-500">({s.chunks} chunks)</span></span>
-            <button disabled={busy} onClick={() => call("DELETE", { sourceTitle: s.title })} className="text-sm text-red-600 underline">
+          <li key={s.title} className="flex items-center justify-between py-3">
+            <span>{s.title} <span className="text-sm text-muted">{s.chunks} chunks</span></span>
+            <button disabled={busy} onClick={() => call("DELETE", { sourceTitle: s.title })} className="text-sm text-danger hover:underline">
               Delete
             </button>
           </li>

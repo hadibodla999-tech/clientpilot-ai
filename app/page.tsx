@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Gyro from "@/components/Gyro";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const FEATURES = [
@@ -24,21 +25,33 @@ export default async function Home() {
   const demo = await demoSlug();
 
   return (
-    <main className="mx-auto max-w-3xl space-y-12 p-6 py-20">
-      <section className="space-y-4 text-center">
-        <h1 className="text-4xl font-semibold">ClientPilot AI</h1>
-        <p className="text-lg text-gray-600">An AI assistant for your website that answers questions, qualifies leads and books calls.</p>
-        <div className="flex justify-center gap-3">
-          <Link href="/login" className="rounded bg-black px-4 py-2 text-white">Get started</Link>
-          <Link href="/dashboard" className="rounded border px-4 py-2">Dashboard</Link>
-          {demo && <Link href={`/widget/${demo}`} className="rounded border px-4 py-2">Live demo</Link>}
+    <main className="mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-8">
+      <header className="flex items-center justify-between">
+        <span className="text-lg font-semibold tracking-tight">ClientPilot</span>
+        <Link href="/login" className="text-sm text-muted hover:text-ink">Sign in</Link>
+      </header>
+
+      <section className="grid flex-1 items-center gap-10 py-12 md:grid-cols-2">
+        <div className="space-y-6">
+          <h1 className="text-5xl font-semibold leading-[1.05] tracking-tight md:text-6xl">
+            A front desk for your website that never sleeps.
+          </h1>
+          <p className="max-w-md text-lg leading-relaxed text-muted">
+            Visitors get answers from your own documents. The ones worth calling get booked, with a deposit if you want one.
+          </p>
+          <div className="flex flex-wrap gap-4 pt-2">
+            <Link href="/login" className="btn">Get started</Link>
+            {demo && <Link href={`/widget/${demo}`} className="btn btn-light">Try the live demo</Link>}
+          </div>
         </div>
+        <div className="flex justify-center"><Gyro /></div>
       </section>
-      <section className="grid gap-4 sm:grid-cols-3">
+
+      <section className="grid gap-8 border-t border-line pt-8 md:grid-cols-3">
         {FEATURES.map(([title, text]) => (
-          <div key={title} className="rounded border p-4">
+          <div key={title}>
             <h2 className="mb-1 font-medium">{title}</h2>
-            <p className="text-sm text-gray-600">{text}</p>
+            <p className="max-w-xs text-sm leading-relaxed text-muted">{text}</p>
           </div>
         ))}
       </section>

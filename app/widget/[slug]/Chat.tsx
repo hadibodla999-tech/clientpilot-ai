@@ -60,33 +60,35 @@ export default function Chat({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="flex-1 space-y-2 overflow-y-auto">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="flex-1 space-y-3 overflow-y-auto px-1 py-1" aria-live="polite">
         {messages.map((m, i) => (
-          <p key={i} className={`max-w-[85%] rounded p-2 text-sm ${m.role === "user" ? "ml-auto bg-black text-white" : "bg-gray-100"}`}>{m.content}</p>
+          <p key={i} className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${m.role === "user"
+            ? "ml-auto rounded-br-md bg-signal text-white shadow-[0_6px_14px_-6px_#2f5bea99]"
+            : "rounded-bl-md bg-white shadow-[0_6px_14px_-8px_#11224a55]"}`}>{m.content}</p>
         ))}
-        {busy && <p className="text-sm text-gray-500">Typing…</p>}
+        {busy && <p className="text-sm text-muted">Typing…</p>}
       </div>
       <form onSubmit={send} className="flex gap-2">
-        <input name="text" maxLength={2000} placeholder="Type a message" className="flex-1 rounded border p-2" />
-        <button disabled={busy} className="rounded bg-black px-3 text-white disabled:opacity-50">Send</button>
+        <input name="text" maxLength={2000} placeholder="Type a message" aria-label="Message" className="field flex-1" />
+        <button disabled={busy} className="btn">Send</button>
       </form>
-      <details className="rounded border p-2 text-sm" open={!!leadId}>
-        <summary className="cursor-pointer">Book a call{depositCents > 0 && ` ($${(depositCents / 100).toFixed(2)} deposit)`}</summary>
+      <details className="border-t border-line pt-3 text-sm" open={!!leadId}>
+        <summary className="cursor-pointer font-medium">Book a call{depositCents > 0 && ` ($${(depositCents / 100).toFixed(2)} deposit)`}</summary>
         {leadId ? (
-          <div className="mt-2 space-y-2">
-            <input type="date" onChange={(e) => loadSlots(e.target.value)} className="rounded border p-1" />
+          <div className="mt-3 space-y-3">
+            <input type="date" aria-label="Date" onChange={(e) => loadSlots(e.target.value)} className="field !w-auto" />
             <div className="flex flex-wrap gap-2">
               {slots.map((s) => (
-                <button key={s.startsAt} onClick={() => book(s.startsAt)} className="rounded border px-2 py-1 hover:bg-gray-100">
+                <button key={s.startsAt} onClick={() => book(s.startsAt)} className="btn btn-light btn-sm">
                   {new Date(s.startsAt).toLocaleTimeString("en-US", { timeZone: timezone, hour: "numeric", minute: "2-digit" })}
                 </button>
               ))}
             </div>
-            <p className="text-xs text-gray-500">Times in {timezone}. {note}</p>
+            <p className="text-xs text-muted">Times in {timezone}. {note}</p>
           </div>
         ) : (
-          <p className="mt-2 text-gray-500">Say hello and share your details in the chat first.</p>
+          <p className="mt-2 text-muted">Say hello and share your details in the chat first.</p>
         )}
       </details>
     </div>

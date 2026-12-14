@@ -1,1 +1,74 @@
 @import "tailwindcss";
+
+@theme {
+  --color-paper: #e9edf3;
+  --color-surface: #f8fafc;
+  --color-ink: #111b2e;
+  --color-muted: #5b6678;
+  --color-line: #cbd3df;
+  --color-signal: #2f5bea;
+  --color-brass: #b07d2e;
+  --color-danger: #b4322a;
+  --font-sans: ui-sans-serif, "Inter", "Segoe UI", system-ui, sans-serif;
+}
+
+@layer base {
+  body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  :focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
+}
+
+@layer components {
+  /* Raised sheet: layered shadows read as a physical plane, not a bordered box. */
+  .sheet {
+    background: var(--color-surface);
+    border-radius: 24px;
+    box-shadow: 0 1px 0 #fff inset, 0 1px 2px #11224a14, 0 8px 16px -6px #11224a1f, 0 36px 60px -30px #11224a4d;
+  }
+  .field {
+    width: 100%; border-radius: 12px; background: #eef1f6; padding: 0.6rem 0.8rem; font-size: 0.95rem;
+    box-shadow: inset 0 1px 2px #11224a26, 0 1px 0 #fff;
+    transition: box-shadow .15s;
+  }
+  .field:focus { outline: none; box-shadow: inset 0 1px 2px #11224a26, 0 0 0 2px var(--color-signal); }
+  /* Keycap button: lowers on press. */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; padding: 0.6rem 1.1rem;
+    font-weight: 500; font-size: 0.95rem; color: #fff; background: var(--color-ink);
+    box-shadow: 0 1px 0 #ffffff33 inset, 0 3px 0 #000, 0 8px 14px -4px #11224a66;
+    transition: transform .08s, box-shadow .08s;
+  }
+  .btn:hover { background: #1b2a45; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #ffffff33 inset, 0 0 0 #000, 0 2px 4px -2px #11224a66; }
+  .btn:disabled { opacity: .5; pointer-events: none; }
+  .btn-light { color: var(--color-ink); background: #fff; box-shadow: 0 1px 0 #fff inset, 0 3px 0 var(--color-line), 0 8px 14px -6px #11224a40; }
+  .btn-light:hover { background: #fff; }
+  .btn-light:active { box-shadow: 0 1px 0 #fff inset, 0 0 0 var(--color-line), 0 2px 4px -2px #11224a40; }
+  .btn-sm { padding: 0.35rem 0.8rem; font-size: 0.85rem; }
+
+  /* Gyroscope: rings spin on their own axes inside a rig the pointer rotates. */
+  .stage { position: relative; width: var(--size, min(78vw, 440px)); aspect-ratio: 1; perspective: 1000px; touch-action: none; cursor: grab; user-select: none; }
+  .stage:active { cursor: grabbing; }
+  .rig { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--rx, -18deg)) rotateY(var(--ry, 24deg)); transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+  .rig.drag { transition: none; }
+  .ring { position: absolute; border-radius: 50%; border: 1.5px solid var(--color-ink); transform-style: preserve-3d; }
+  .ring::after { content: ""; position: absolute; top: -6px; left: calc(50% - 5px); width: 10px; height: 10px; border-radius: 50%; background: var(--color-brass); box-shadow: 0 0 0 3px var(--color-paper); }
+  .ring-a { inset: 0; animation: spin-a 22s linear infinite; }
+  .ring-b { inset: 9%; border-color: var(--color-signal); animation: spin-b 17s linear infinite; }
+  .ring-c { inset: 18%; border-style: dotted; border-width: 2px; animation: spin-c 13s linear infinite; }
+  .ring-b::after { background: var(--color-signal); }
+  .ring-c::after { background: var(--color-ink); }
+  .core { position: absolute; inset: 36%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 32% 28%, #5f7fff, var(--color-signal) 45%, #14246b); box-shadow: 0 30px 40px -18px #14246b99; }
+  @keyframes spin-a { to { transform: rotateY(360deg); } }
+  @keyframes spin-b { from { transform: rotateX(70deg) rotateZ(0); } to { transform: rotateX(70deg) rotateZ(360deg); } }
+  @keyframes spin-c { from { transform: rotateY(60deg) rotateX(0); } to { transform: rotateY(60deg) rotateX(360deg); } }
+
+  /* Answers a tab click: the panel tips up from the table edge. */
+  .stack { perspective: 1400px; }
+  .enter { transform-origin: 50% 0; animation: tip .45s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes tip { from { opacity: 0; transform: rotateX(-10deg) translateY(10px); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring, .enter { animation: none; }
+  .rig { transition: none; }
+}

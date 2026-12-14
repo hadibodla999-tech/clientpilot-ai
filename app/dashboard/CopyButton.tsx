@@ -10,7 +10,7 @@ export default function CopyButton({ text }: { text: string }) {
         setDone(true);
         setTimeout(() => setDone(false), 1500);
       }}
-      className="rounded bg-black px-3 py-1 text-sm text-white"
+      className="btn btn-sm"
     >
       {done ? "Copied" : "Copy"}
     </button>
