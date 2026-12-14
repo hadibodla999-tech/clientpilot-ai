@@ -19,7 +19,7 @@ Solo developer. Public portfolio repo: `hadibodla999-tech/clientpilot-ai`.
 |---|---|
 | App | Next.js 15 App Router, TypeScript strict, one repo, deployed on Vercel Hobby |
 | AI | Google AI Studio free tier via Vercel AI SDK (`ai`, `@ai-sdk/google`) |
-| Chat / extraction | `GEMINI_CHAT_MODEL` (flash), `GEMINI_LITE_MODEL` (flash-lite) |
+| Chat / extraction | `GEMINI_CHAT_MODEL` (flash), `GEMINI_EXTRACT_MODEL` (flash-lite) |
 | Embeddings | `gemini-embedding-001`, 768 dims, **L2-normalize before insert** (Gemini normalizes only full 3072-dim output) |
 | DB / Auth | Supabase free: Postgres + pgvector + Auth, RLS on `business_id` |
 | Payments | Stripe Test Mode, one platform account, Checkout Sessions + webhook. No Connect. |
@@ -84,7 +84,7 @@ npx supabase db push        # apply supabase/migrations
 stripe listen --forward-to localhost:3000/api/stripe/webhook
 ```
 
-Env (`.env.local`, never committed): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_LITE_MODEL`, `GEMINI_EMBED_MODEL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_APP_URL`. Parse them once with Zod in `lib/schemas.ts`.
+Env (`.env.local`, never committed): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_EXTRACT_MODEL`, `GEMINI_EMBEDDING_MODEL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_APP_URL`. Parse them once with Zod in `lib/schemas.ts`.
 
 ## Code rules
 
