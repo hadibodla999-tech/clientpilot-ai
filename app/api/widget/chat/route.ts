@@ -63,7 +63,7 @@ async function handle(req: Request) {
       messages,
       maxOutputTokens: 1024,
       // Thinking tokens count against maxOutputTokens and truncated replies mid-sentence.
-      providerOptions: { google: { thinkingConfig: { thinkingBudget: 0 } } },
+      providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal" } } },
       abortSignal: AbortSignal.timeout(12_000),
     }),
     ensureLead(),
@@ -80,7 +80,7 @@ async function handle(req: Request) {
           messages: [...messages, { role: "assistant", content: text }],
           maxOutputTokens: 512,
           maxRetries: 0,
-          providerOptions: { google: { thinkingConfig: { thinkingBudget: 0 } } },
+          providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal" } } },
           abortSignal: AbortSignal.timeout(8_000),
         });
         // Later turns must not null out fields captured earlier.
