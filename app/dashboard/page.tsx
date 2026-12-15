@@ -80,8 +80,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     <tbody className="divide-y divide-line">
                       {(leads ?? []).map((l) => (
                         <tr key={l.id}>
-                          <td className={td}>{l.name}</td><td className={td}>{l.email}</td><td className={td}>{l.phone}</td>
-                          <td className={td}>{l.intent}</td><td className={td}>{l.budget}</td><td className={td}>{l.timeline}</td>
+                          <td className={td}>{l.name ?? "—"}</td><td className={td}>{l.email ?? "—"}</td><td className={td}>{l.phone ?? "—"}</td>
+                          <td className={td}>{l.intent ?? "—"}</td><td className={td}>{l.budget ?? "—"}</td><td className={td}>{l.timeline ?? "—"}</td>
                           <td className={td}>
                             <span className="inline-flex items-center gap-2">
                               <span className={`size-2 rounded-full ${l.qualified ? "bg-signal" : "bg-line"}`} />{l.qualified ? "Qualified" : "New"}
