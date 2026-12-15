@@ -42,35 +42,56 @@ async function handle(req: Request) {
   if (error) return Response.json({ error: "Search failed" }, { status: 500 });
   const context = (chunks ?? []).map((c: { content: string }) => c.content).join("\n---\n");
 
-  const { text } = await generateText({
-    model: chatModel(),
-    system:
-      `You are the assistant for ${business.name}. Answer in 1-3 short sentences using ONLY the context below. ` +
-      `If the context does not answer, say you don't know and offer to take their details. ` +
-      `Politely collect name, email, what they need, budget and timeline, then offer to book a call.\n\nContext:\n${context}`,
-    messages,
-    maxOutputTokens: 350,
-    providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } },
-    abortSignal: AbortSignal.timeout(12_000),
-  });
+  // Lead row is written before replying so the returned id is always real.
+  const ensureLead = async () => {
+    const existing = leadId
+      ? (await db.from("leads").select("id, qualified").eq("id", leadId).eq("business_id", businessId).maybeSingle()).data
+      : null;
+    if (existing) return existing;
+    const { data, error } = await db.from("leads").insert({ business_id: businessId }).select("id, qualified").single();
+    if (error) console.error("lead insert failed", error);
+    return data;
+  };
 
-  // Id is chosen here so the reply need not wait for the lead write.
-  const id = leadId ?? crypto.randomUUID();
-  after(async () => {
-    const { object: lead } = await generateObject({
-      model: extractModel(),
-      schema: LeadSchema,
+  const [{ text }, existingLead] = await Promise.all([
+    generateText({
+      model: chatModel(),
       system:
-        "Extract lead details from the conversation. Use null for anything the visitor has not stated. " +
-        "qualified is true only when contact info, a clear need, and budget or timeline are all given.",
-      messages: [...messages, { role: "assistant", content: text }],
-      abortSignal: AbortSignal.timeout(25_000),
-    });
-    const row = { business_id: businessId, ...lead, raw_json: lead };
-    // shortcut: booking right after the first message could beat this insert, move to a queue if it bites.
-    if (leadId) await db.from("leads").update(row).eq("id", leadId).eq("business_id", businessId);
-    else await db.from("leads").insert({ id, ...row });
-  });
+        `You are the assistant for ${business.name}. Answer in 1-3 short sentences using ONLY the context below. ` +
+        `If the context does not answer, say you don't know and offer to take their details. ` +
+        `Politely collect name, email, what they need, budget and timeline, then offer to book a call.\n\nContext:\n${context}`,
+      messages,
+      maxOutputTokens: 350,
+      providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } },
+      abortSignal: AbortSignal.timeout(12_000),
+    }),
+    ensureLead(),
+  ]);
 
-  return Response.json({ reply: text, leadId: id });
+  if (existingLead) {
+    after(async () => {
+      try {
+        const { object: lead } = await generateObject({
+          model: extractModel(),
+          schema: LeadSchema,
+          system:
+            "Extract lead details from the conversation. Use null for anything the visitor has not stated. " +
+            "qualified is true only when contact info, a clear need, and budget or timeline are all given.",
+          messages: [...messages, { role: "assistant", content: text }],
+          abortSignal: AbortSignal.timeout(8_000),
+        });
+        const { error } = await db.from("leads")
+          .update({ ...lead, raw_json: lead }).eq("id", existingLead.id).eq("business_id", businessId);
+        if (error) console.error("lead update failed", error);
+      } catch (e) {
+        console.error("lead extraction failed", e);
+      }
+    });
+  }
+
+  return Response.json({
+    reply: text,
+    leadId: existingLead?.id ?? null,
+    qualified: Boolean(existingLead?.qualified ?? false),
+  });
 }
