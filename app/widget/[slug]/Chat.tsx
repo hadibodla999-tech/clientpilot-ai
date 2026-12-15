@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-type Msg = { role: "user" | "assistant"; content: string };
+type Msg = { role: "user" | "assistant"; content: string; isError?: boolean };
 type Slot = { startsAt: string; endsAt: string };
 
 export default function Chat({
@@ -22,17 +22,31 @@ export default function Chat({
     const next: Msg[] = [...messages, { role: "user", content: text }];
     setMessages(next);
     setBusy(true);
-    // The greeting is UI-only; the API wants the conversation to start with the visitor.
-    const res = await fetch("/api/widget/chat", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ businessId, messages: next.slice(1), leadId }),
-    });
-    const data = res.ok ? await res.json() : null;
-    setBusy(false);
-    if (!data) return setMessages([...next, { role: "assistant", content: "Sorry, something went wrong. Try again." }]);
-    setLeadId(data.leadId);
-    setMessages([...next, { role: "assistant", content: data.reply }]);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20_000);
+    try {
+      // The greeting is UI-only; the API wants the conversation to start with the visitor.
+      const res = await fetch("/api/widget/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ businessId, messages: next.slice(1).filter((m) => !m.isError).map(({ role, content }) => ({ role, content })), leadId }),
+        signal: ctrl.signal,
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.reply) throw new Error(
+        typeof data?.error === "string" && data.error.trim() ? data.error.trim() : "Unable to get a response right now. Please try again.",
+      );
+      if (data.leadId) setLeadId(data.leadId);
+      setMessages([...next, { role: "assistant", content: data.reply }]);
+    } catch (err) {
+      const content = ctrl.signal.aborted
+        ? "That took too long. Please try again."
+        : err instanceof Error && err.message ? err.message : "Unable to get a response right now. Please try again.";
+      setMessages([...next, { role: "assistant", content, isError: true }]);
+    } finally {
+      clearTimeout(timer);
+      setBusy(false);
+    }
   }
 
   async function loadSlots(date: string) {
