@@ -22,17 +22,29 @@ export default function Chat({
     const next: Msg[] = [...messages, { role: "user", content: text }];
     setMessages(next);
     setBusy(true);
-    // The greeting is UI-only; the API wants the conversation to start with the visitor.
-    const res = await fetch("/api/widget/chat", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ businessId, messages: next.slice(1), leadId }),
-    });
-    const data = res.ok ? await res.json() : null;
-    setBusy(false);
-    if (!data) return setMessages([...next, { role: "assistant", content: "Sorry, something went wrong. Try again." }]);
-    setLeadId(data.leadId);
-    setMessages([...next, { role: "assistant", content: data.reply }]);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15_000);
+    try {
+      // The greeting is UI-only; the API wants the conversation to start with the visitor.
+      const res = await fetch("/api/widget/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ businessId, messages: next.slice(1), leadId }),
+        signal: ctrl.signal,
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.reply) throw new Error(data?.error ?? "Something went wrong. Try again.");
+      setLeadId(data.leadId);
+      setMessages([...next, { role: "assistant", content: data.reply }]);
+    } catch (err) {
+      const content = ctrl.signal.aborted
+        ? "That took too long. Please try again."
+        : err instanceof Error ? err.message : "Something went wrong. Try again.";
+      setMessages([...next, { role: "assistant", content }]);
+    } finally {
+      clearTimeout(timer);
+      setBusy(false);
+    }
   }
 
   async function loadSlots(date: string) {
