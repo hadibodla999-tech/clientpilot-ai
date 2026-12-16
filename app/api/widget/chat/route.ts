@@ -1,12 +1,18 @@
 import { after } from "next/server";
-import { generateText, Output } from "ai";
+import { generateText } from "ai";
+import { z } from "zod";
 import { chatModel, embedText768, extractModel } from "@/lib/ai/gemini";
 import { limited } from "@/lib/rate-limit";
 import { ChatSchema } from "@/lib/schemas/api";
-import { LeadSchema } from "@/lib/schemas/lead";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const maxDuration = 30;
+
+// Output.object throws AI_NoOutputGeneratedError on Gemini 3, so parse raw JSON ourselves.
+const ExtractSchema = z.object({
+  name: z.string().nullable(), email: z.string().nullable(), phone: z.string().nullable(),
+  intent: z.string().nullable(), budget: z.string().nullable(), timeline: z.string().nullable(),
+});
 
 export async function POST(req: Request) {
   try {
@@ -72,17 +78,22 @@ async function handle(req: Request) {
   if (existingLead) {
     after(async () => {
       try {
-        const { output } = await generateText({
+        const { text: raw } = await generateText({
           model: extractModel(),
-          output: Output.object({ schema: LeadSchema }),
           system:
-            "Extract lead details from the conversation. Use null for anything the visitor has not stated.",
+            "Extract lead details from the conversation. Return ONLY a raw JSON object, no markdown, with keys " +
+            "name, email, phone, intent, budget, timeline. Each value is a string, or null if the visitor has not stated it.",
           messages: [...messages, { role: "assistant", content: text }],
-          maxOutputTokens: 512,
+          maxOutputTokens: 400,
           maxRetries: 0,
           providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal" } } },
           abortSignal: AbortSignal.timeout(8_000),
         });
+        let json: unknown = null;
+        try { json = JSON.parse(raw.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, "")); } catch {}
+        const p = ExtractSchema.safeParse(json);
+        if (!p.success) return void console.error("[extractLead] bad output:", raw);
+        const output = p.data;
         // Later turns must not null out fields captured earlier.
         const lead = {
           name: output.name ?? existingLead.name,

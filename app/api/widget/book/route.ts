@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { limited } from "@/lib/rate-limit";
 import { WeeklyHoursSchema } from "@/lib/schemas/api";
 import { SlotRequestSchema } from "@/lib/schemas/lead";
@@ -6,6 +7,21 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
 
 export async function POST(req: Request) {
+  try {
+    return await handle(req);
+  } catch (err) {
+    console.error("[widget/book]", err);
+    return Response.json({ error: err instanceof Error ? err.message : "Booking failed" }, { status: 500 });
+  }
+}
+
+function baseUrl(req: Request) {
+  const env = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
+  const raw = env || new URL(req.url).origin || `https://${req.headers.get("host")}`;
+  return /^https?:\/\//.test(raw) ? raw : `https://${raw}`;
+}
+
+async function handle(req: Request) {
   if (limited(req, 10)) return Response.json({ error: "Too many requests" }, { status: 429 });
   const parsed = SlotRequestSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400 });
@@ -16,7 +32,7 @@ export async function POST(req: Request) {
   const [{ data: b }, { data: lead }] = await Promise.all([
     db.from("businesses")
       .select("name, slug, weekly_hours, slot_duration_mins, timezone, deposit_cents").eq("id", businessId).maybeSingle(),
-    db.from("leads").select("id").eq("id", leadId).eq("business_id", businessId).maybeSingle(),
+    db.from("leads").select("id, email").eq("id", leadId).eq("business_id", businessId).maybeSingle(),
   ]);
   if (!b || !lead) return Response.json({ error: "Not found" }, { status: 404 });
 
@@ -46,16 +62,21 @@ export async function POST(req: Request) {
     .select()
     .single();
   if (error?.code === "23505") return Response.json({ error: "Slot already booked" }, { status: 409 });
-  if (error || !booking) return Response.json({ error: "Booking failed" }, { status: 500 });
+  if (error || !booking) {
+    console.error("[widget/book]", error);
+    return Response.json({ error: error?.message ?? "Booking failed" }, { status: 500 });
+  }
   if (b.deposit_cents <= 0) return Response.json({ booking, checkoutUrl: null });
 
-  const app = process.env.NEXT_PUBLIC_APP_URL;
+  const app = baseUrl(req);
+  const email = z.email().safeParse(lead.email?.trim());
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     line_items: [{
       quantity: 1,
       price_data: { currency: "usd", unit_amount: b.deposit_cents, product_data: { name: `Deposit: ${b.name}` } },
     }],
+    ...(email.success && { customer_email: email.data }),
     metadata: { bookingId: booking.id },
     success_url: `${app}/widget/${b.slug}?paid=1`,
     cancel_url: `${app}/widget/${b.slug}?paid=0`,
