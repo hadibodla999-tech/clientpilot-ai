@@ -77,7 +77,7 @@ export default function Chat({
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex-1 space-y-3 overflow-y-auto px-1 py-1" aria-live="polite">
         {messages.map((m, i) => (
-          <p key={i} className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${m.role === "user"
+          <p key={i} className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words ${m.role === "user"
             ? "ml-auto rounded-br-md bg-signal text-white shadow-[0_6px_14px_-6px_#2f5bea99]"
             : "rounded-bl-md bg-white shadow-[0_6px_14px_-8px_#11224a55]"}`}>{m.content}</p>
         ))}

@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { generateObject, generateText } from "ai";
+import { generateText, Output } from "ai";
 import { chatModel, embedText768, extractModel } from "@/lib/ai/gemini";
 import { limited } from "@/lib/rate-limit";
 import { ChatSchema } from "@/lib/schemas/api";
@@ -45,10 +45,10 @@ async function handle(req: Request) {
   // Lead row is written before replying so the returned id is always real.
   const ensureLead = async () => {
     const existing = leadId
-      ? (await db.from("leads").select("id, qualified").eq("id", leadId).eq("business_id", businessId).maybeSingle()).data
+      ? (await db.from("leads").select("id, qualified, name, email, phone, intent, budget, timeline").eq("id", leadId).eq("business_id", businessId).maybeSingle()).data
       : null;
     if (existing) return existing;
-    const { data, error } = await db.from("leads").insert({ business_id: businessId }).select("id, qualified").single();
+    const { data, error } = await db.from("leads").insert({ business_id: businessId }).select("id, qualified, name, email, phone, intent, budget, timeline").single();
     if (error) console.error("lead insert failed", error);
     return data;
   };
@@ -61,8 +61,9 @@ async function handle(req: Request) {
         `If the context does not answer, say you don't know and offer to take their details. ` +
         `Politely collect name, email, what they need, budget and timeline, then offer to book a call.\n\nContext:\n${context}`,
       messages,
-      maxOutputTokens: 350,
-      providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } },
+      maxOutputTokens: 1024,
+      // Thinking tokens count against maxOutputTokens and truncated replies mid-sentence.
+      providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal" } } },
       abortSignal: AbortSignal.timeout(12_000),
     }),
     ensureLead(),
@@ -71,20 +72,32 @@ async function handle(req: Request) {
   if (existingLead) {
     after(async () => {
       try {
-        const { object: lead } = await generateObject({
+        const { output } = await generateText({
           model: extractModel(),
-          schema: LeadSchema,
+          output: Output.object({ schema: LeadSchema }),
           system:
-            "Extract lead details from the conversation. Use null for anything the visitor has not stated. " +
-            "qualified is true only when contact info, a clear need, and budget or timeline are all given.",
+            "Extract lead details from the conversation. Use null for anything the visitor has not stated.",
           messages: [...messages, { role: "assistant", content: text }],
+          maxOutputTokens: 512,
+          maxRetries: 0,
+          providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal" } } },
           abortSignal: AbortSignal.timeout(8_000),
         });
+        // Later turns must not null out fields captured earlier.
+        const lead = {
+          name: output.name ?? existingLead.name,
+          email: output.email ?? existingLead.email,
+          phone: output.phone ?? existingLead.phone,
+          intent: output.intent ?? existingLead.intent,
+          budget: output.budget ?? existingLead.budget,
+          timeline: output.timeline ?? existingLead.timeline,
+        };
+        const qualified = Boolean((lead.email || lead.phone) && (lead.intent || lead.budget || lead.timeline));
         const { error } = await db.from("leads")
-          .update({ ...lead, raw_json: lead }).eq("id", existingLead.id).eq("business_id", businessId);
+          .update({ ...lead, qualified, raw_json: output }).eq("id", existingLead.id).eq("business_id", businessId);
         if (error) console.error("lead update failed", error);
       } catch (e) {
-        console.error("lead extraction failed", e);
+        console.error("[extractLead]", e);
       }
     });
   }
